@@ -6,16 +6,15 @@
  <title>LoWx Power Rankings</title>
  <link rel="stylesheet" href="style.css">
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
  <script src="config.js"></script>
  <script src="app.js"></script>
 </head>
 <body class="locked" data-page="power">
 <nav id="nav"></nav>
 <main>
- <!-- LoWx Power Roster Hero Banner -->
+ <!-- LoWx Tactical Banner -->
  <div class="hero-banner">
-  <img class="banner-img" src="assets/banner-power.png" alt="LoWx Power Roster" onerror="this.style.display='none'">
+  <img class="banner-img" src="assets/banner-power.png" alt="LoWx Power Rankings" onerror="this.style.display='none'">
   <div class="hero-banner-bar">
    <div style="display:flex;align-items:center;gap:10px">
     <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:32px;height:32px;border-radius:6px" onerror="this.style.display='none'">
@@ -24,9 +23,7 @@
    <div class="status-pill" id="avg-thp">Calculating alliance average...</div>
   </div>
  </div>
-
  <div class="power-layout">
-  <!-- Left Column: Submit Power Form -->
   <div>
    <h2>Submit Your Power</h2>
    <div class="card">
@@ -64,7 +61,6 @@
    </div>
   </div>
 
-  <!-- Right Column: Alliance Power Leaderboard -->
   <div>
    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
     <h2 style="margin:0">Alliance Leaderboard</h2>
@@ -76,12 +72,12 @@
      <thead>
       <tr>
        <th>#</th>
-       <th onclick="sortBy('member_name')">Member ↕</th>
-       <th onclick="sortBy('t1_power')">T1 ↕</th>
-       <th onclick="sortBy('t2_power')">T2 ↕</th>
-       <th onclick="sortBy('t3_power')">T3 ↕</th>
-       <th onclick="sortBy('t4_power')">T4 ↕</th>
-       <th onclick="sortBy('thp')">THP ↕</th>
+       <th class="sortable" onclick="sortBy('member_name')">Member ↕</th>
+       <th class="sortable" onclick="sortBy('t1_power')">T1 ↕</th>
+       <th class="sortable" onclick="sortBy('t2_power')">T2 ↕</th>
+       <th class="sortable" onclick="sortBy('t3_power')">T3 ↕</th>
+       <th class="sortable" onclick="sortBy('t4_power')">T4 ↕</th>
+       <th class="sortable" onclick="sortBy('thp')">THP ↕</th>
       </tr>
      </thead>
      <tbody id="rows"></tbody>
@@ -90,7 +86,6 @@
   </div>
  </div>
 
- <!-- Modal Progression Graph -->
  <div id="graphbox" class="modal-backdrop" style="display:none" onclick="if(event.target===this) closeGraph()">
   <div class="modal-card">
    <div class="modal-header">
@@ -104,7 +99,6 @@
   </div>
  </div>
 </main>
-
 <script>
 let chart = null;
 let powerData = [];
@@ -242,11 +236,14 @@ async function submitPower() {
  loadTable();
 }
 
+async function pageInit(rank) {
+ await fillMemberSelects();
+ await loadTable();
+}
 (async () => {
  const rank = await requireLogin(1);
  if (!rank) return;
  await buildNav(rank);
-
  const brandImg = document.querySelector('#nav .brand img');
  if (brandImg) {
   brandImg.onerror = function() {
@@ -254,12 +251,10 @@ async function submitPower() {
    this.src = 'assets/emblem-shield.png';
   };
  }
-
  document.querySelectorAll('#nav .links a').forEach(a => {
   if (a.getAttribute('href') === 'power.html') a.classList.add('active');
  });
- await fillMemberSelects();
- await loadTable();
+ await pageInit(rank);
 })();
 </script>
 </body>

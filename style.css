@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LoWx Alliance Portal — Unified Tactical Dark Theme (v2 with Visual Assets)
+   LoWx Alliance Portal — Unified Tactical Dark Theme (All Pages)
    ========================================================================== */
 
 :root {
@@ -14,7 +14,7 @@
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
-  /* Default Accent (Command Gold — Home, Login & General) */
+  /* Default Accent (Command Gold — Home, Board, Admin & General) */
   --accent: #f0b429;
   --accent-rgb: 240, 180, 41;
   --accent-text: #0b0e14;
@@ -48,6 +48,15 @@ body[data-page="storms"] {
 body[data-page="train"] {
   --accent: #34d399;
   --accent-rgb: 52, 211, 153;
+}
+body[data-page="board"] {
+  --accent: #a78bfa;
+  --accent-rgb: 167, 139, 250;
+}
+body[data-page="admin"],
+body[data-page="log"] {
+  --accent: #f59e0b;
+  --accent-rgb: 245, 158, 11;
 }
 
 * {
@@ -276,6 +285,15 @@ h2::before {
   border-radius: 2px;
 }
 
+h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  margin: 20px 0 10px;
+}
+
 /* ==========================================================================
    Cards, Grids & Podium
    ========================================================================== */
@@ -292,7 +310,8 @@ h2::before {
   border-color: var(--border-strong);
 }
 
-.dashboard-grid {
+.dashboard-grid,
+.two-col-grid {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
   gap: 22px;
@@ -306,6 +325,7 @@ h2::before {
 }
 @media (max-width: 880px) {
   .dashboard-grid,
+  .two-col-grid,
   .power-layout {
     grid-template-columns: 1fr;
   }
@@ -347,6 +367,7 @@ h2::before {
 
 /* Train & Events */
 .train-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 540px) { .train-grid { grid-template-columns: 1fr; } }
 .train-slot { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; }
 .train-role { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 2px; }
 .train-player { font-weight: 700; font-size: 0.98rem; }
@@ -390,6 +411,13 @@ button.secondary {
   background: var(--bg-elevated);
   border-color: var(--border-strong);
   color: var(--text-primary);
+}
+button.danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
+  padding: 5px 10px;
+  font-size: 0.8rem;
 }
 
 .squad-row {
@@ -438,6 +466,7 @@ button.secondary {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
+  margin-bottom: 18px;
 }
 table {
   width: 100%;
@@ -457,10 +486,10 @@ th {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  cursor: pointer;
   user-select: none;
 }
-th:hover { color: var(--text-primary); }
+th.sortable { cursor: pointer; }
+th.sortable:hover { color: var(--text-primary); }
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: var(--bg-surface-hover); }
 
@@ -497,4 +526,7 @@ tr:hover td { background: var(--bg-surface-hover); }
 .modal-header h3 {
   margin: 0;
   font-size: 1.15rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-primary);
 }

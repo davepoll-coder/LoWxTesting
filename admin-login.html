@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>LoWx Admin Login</title>
+ <link rel="stylesheet" href="style.css">
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="config.js"></script>
+ <script src="app.js"></script>
+</head>
+<body data-page="admin">
+<nav id="nav">
+ <div class="navleft">
+  <a class="brand" href="index.html">
+   <img src="logo.png" alt="LoWx" onerror="this.onerror=null;this.src='assets/emblem-shield.png';">
+   <span>LoWx</span>
+  </a>
+ </div>
+ <a class="adminlink" href="admin-login.html">Admin Login</a>
+</nav>
+<main style="max-width:440px;margin:60px auto">
+ <div class="card" style="padding:26px 22px;border-top:3px solid var(--accent)">
+  <div style="text-align:center;margin-bottom:14px">
+   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:72px;height:72px;border-radius:12px" onerror="this.style.display='none'">
+  </div>
+  <h2 style="justify-content:center;margin-bottom:6px">Admin Login</h2>
+  <p style="color:var(--text-secondary);text-align:center;margin-top:0">For R4 and R5 leaders. Sign in with your in-game name and your own password.</p>
+  <input id="user" placeholder="In-game name" autocomplete="username" class="full-input"><br>
+  <input id="pass" type="password" placeholder="Password" autocomplete="current-password" class="full-input"><br>
+  <div style="display:flex;gap:8px;margin-top:8px">
+   <button onclick="go()" style="flex:1">Sign In</button>
+   <button class="secondary" onclick="adminSignOut()">Sign Out</button>
+  </div>
+  <p id="msg" style="color:var(--danger);font-size:0.9rem;margin-top:12px;min-height:1.2em"></p>
+ </div>
+</main>
+<script>
+async function go() {
+ const msg = document.getElementById('msg');
+ msg.textContent = 'Signing in...';
+ const err = await adminSignIn(document.getElementById('user').value, document.getElementById('pass').value);
+ if (err) { msg.textContent = err; return; }
+ const rank = await getRank();
+ if (rank < 2) { msg.textContent = 'Signed in, but this account is not marked as an R4 or R5 yet. Run STEP-2 in Supabase.'; return; }
+ location.href = 'home.html';
+}
+document.getElementById('pass').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+</script>
+</body>
+</html>

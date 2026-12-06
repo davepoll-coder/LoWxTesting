@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>LoWx Train Schedule</title>
+ <link rel="stylesheet" href="style.css">
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="config.js"></script>
+ <script src="app.js"></script>
+</head>
+<body class="locked" data-page="train">
+<nav id="nav"></nav>
+<main>
+ <div class="page-header">
+  <div style="display:flex;align-items:center;gap:12px">
+   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:42px;height:42px;border-radius:8px" onerror="this.style.display='none'">
+   <div>
+    <h1>LoWx Train Schedule</h1>
+    <p class="subtitle">Daily train conductors, VIP slots, and alliance member roster</p>
+   </div>
+  </div>
+  <div class="status-pill">Train & Roster</div>
+ </div>
+ <div class="two-col-grid">
+  <div>
+   <h2>Train Lineup</h2>
+   <div class="card">
+    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Select Date</label>
+    <input type="date" id="day" onchange="loadDay()" class="full-input" style="margin-bottom:12px">
+    <div id="view"></div>
+   </div>
+
+   <div id="editor" style="display:none">
+    <h2>Set Lineup For Date</h2>
+    <div class="card">
+     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Train 1 Conductor</label>
+     <select id="c1" class="members full-input"></select>
+
+     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">Train 2 Conductor</label>
+     <select id="c2" class="members full-input"></select>
+
+     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">VIP 1</label>
+     <select id="v1" class="members full-input"></select>
+
+     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">VIP 2</label>
+     <select id="v2" class="members full-input"></select>
+
+     <button onclick="saveDay()" style="width:100%;margin-top:10px">Save Lineup</button>
+    </div>
+   </div>
+  </div>
+
+  <div id="roster-panel" style="display:none">
+   <h2>Alliance Member List</h2>
+   <div class="card">
+    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Add New Member</label>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+     <input id="newname" placeholder="New member name" style="flex:1;margin:0">
+     <button onclick="addMember()">Add</button>
+    </div>
+
+    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Remove Member</label>
+    <div style="display:flex;gap:8px">
+     <select id="rem" class="members" style="flex:1;margin:0"></select>
+     <button class="secondary" onclick="removeMember()">Remove</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</main>
+<script>
+async function loadDay() {
+ const d = document.getElementById('day').value;
+ if (!d) return;
+ const t = await call('read_train', { d });
+ document.getElementById('view').innerHTML = t
+  ? '<div class="train-grid">' +
+     '<div class="train-slot"><div class="train-role">Train 1 Conductor</div><div class="train-player">' + esc(t.conductor1) + '</div></div>' +
+     '<div class="train-slot"><div class="train-role">Train 2 Conductor</div><div class="train-player">' + esc(t.conductor2) + '</div></div>' +
+     '<div class="train-slot"><div class="train-role">VIP 1</div><div class="train-player">' + esc(t.vip1) + '</div></div>' +
+     '<div class="train-slot"><div class="train-role">VIP 2</div><div class="train-player">' + esc(t.vip2) + '</div></div>' +
+    '</div>'
+  : '<span style="color:var(--text-muted)">No lineup set for this date.</span>';
+}
+
+async function saveDay() {
+ const g = id => document.getElementById(id).value;
+ if (!g('day') || !g('c1') || !g('c2') || !g('v1') || !g('v2')) { alert('Choose a date and all four names.'); return; }
+ await call('set_train', { d: g('day'), c1: g('c1'), c2: g('c2'), v1: g('v1'), v2: g('v2') });
+ alert('Lineup saved.');
+ loadDay();
+}
+
+async function addMember() {
+ const n = document.getElementById('newname').value.trim();
+ if (!n) return;
+ await call('add_member', { who: n });
+ document.getElementById('newname').value = '';
+ await fillMemberSelects();
+}
+
+async function removeMember() {
+ const n = document.getElementById('rem').value;
+ if (!n || !confirm('Remove ' + n + ' from the member list?')) return;
+ await call('remove_member', { who: n });
+ await fillMemberSelects();
+}
+
+async function pageInit(rank) {
+ document.getElementById('day').value = today();
+ if (rank >= 2) {
+  document.getElementById('editor').style.display = 'block';
+  document.getElementById('roster-panel').style.display = 'block';
+  await fillMemberSelects();
+ }
+ await loadDay();
+}
+(async () => {
+ const rank = await requireLogin(1);
+ if (!rank) return;
+ await buildNav(rank);
+ const brandImg = document.querySelector('#nav .brand img');
+ if (brandImg) {
+  brandImg.onerror = function() {
+   this.onerror = null;
+   this.src = 'assets/emblem-shield.png';
+  };
+ }
+ document.querySelectorAll('#nav .links a').forEach(a => {
+  if (a.getAttribute('href') === 'train.html') a.classList.add('active');
+ });
+ await pageInit(rank);
+})();
+</script>
+</body>
+</html>

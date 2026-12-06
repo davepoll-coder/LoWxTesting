@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>LoWx Manage</title>
+ <link rel="stylesheet" href="style.css">
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="config.js"></script>
+ <script src="app.js"></script>
+</head>
+<body class="locked" data-page="admin">
+<nav id="nav"></nav>
+<main>
+ <div class="page-header">
+  <div style="display:flex;align-items:center;gap:12px">
+   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:42px;height:42px;border-radius:8px" onerror="this.style.display='none'">
+   <div>
+    <h1>LoWx Manage</h1>
+    <p class="subtitle">Post announcements, schedule events, and manage alliance access</p>
+   </div>
+  </div>
+  <div class="status-pill">R4 / R5 Command</div>
+ </div>
+ <div class="two-col-grid">
+  <div>
+   <h2>Post an Announcement</h2>
+   <div class="card">
+    <input id="atitle" placeholder="Title" class="full-input">
+    <textarea id="abody" rows="3" class="full-input" placeholder="Announcement text"></textarea>
+    <div style="margin-top:6px">
+     <small style="color:var(--text-secondary);display:block">End date (optional)</small>
+     <input type="date" id="aend">
+    </div>
+    <button onclick="postAnn()" style="margin-top:8px">Post Announcement</button>
+   </div>
+
+   <h2>Add an Event</h2>
+   <div class="card">
+    <input id="etitle" placeholder="Event title" class="full-input">
+    <textarea id="edetails" rows="2" class="full-input" placeholder="Details"></textarea>
+    <div style="margin-top:6px">
+     <small style="color:var(--text-secondary);display:block">Start date & time</small>
+     <input type="datetime-local" id="estart">
+    </div>
+    <button onclick="postEvent()" style="margin-top:8px">Add Event</button>
+   </div>
+  </div>
+
+  <div>
+   <h2>Change My Password</h2>
+   <div class="card">
+    <input id="mypw" type="password" placeholder="New password (min 8 chars)" autocomplete="new-password" class="full-input">
+    <button onclick="changeMyPw()" style="margin-top:6px">Change My Password</button>
+   </div>
+
+   <div id="owner" style="display:none">
+    <h2>Owner Tools (R5 Only)</h2>
+    <div class="card">
+     <strong style="display:block;margin-bottom:6px">Change Shared Member Password</strong>
+     <input id="newpw" type="password" placeholder="New member password (min 6 chars)" class="full-input">
+     <button onclick="changePw()" style="margin-top:6px">Change Member Password</button>
+    </div>
+    <div class="card alert-card">
+     <strong style="display:block;margin-bottom:6px">Delete a Database Entry</strong>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="tbl" style="flex:1;min-width:140px"><option value="announcements">Announcement</option><option value="events">Event</option><option value="messages">Message</option><option value="power">Power entry</option></select>
+      <input id="rid" placeholder="Entry number" style="width:130px">
+      <button class="danger" onclick="del()">Delete</button>
+     </div>
+     <p style="margin:6px 0 0"><small style="color:var(--text-muted)">Entry numbers can be seen in the Supabase table editor.</small></p>
+    </div>
+   </div>
+  </div>
+ </div>
+</main>
+<script>
+async function postAnn() {
+ const t = document.getElementById('atitle').value.trim(), b = document.getElementById('abody').value.trim();
+ if (!t || !b) { alert('Add a title and some text.'); return; }
+ await call('post_announcement', { t, b, ends: document.getElementById('aend').value || null });
+ alert('Announcement posted.');
+}
+async function postEvent() {
+ const t = document.getElementById('etitle').value.trim(), s = document.getElementById('estart').value;
+ if (!t || !s) { alert('Add a title and a start time.'); return; }
+ await call('save_event', { t, d: document.getElementById('edetails').value, starts: new Date(s).toISOString() });
+ alert('Event added.');
+}
+async function changePw() {
+ const n = document.getElementById('newpw').value;
+ if (n.length < 6) { alert('Use at least 6 characters.'); return; }
+ await call('set_member_password', { new_pw: n });
+ document.getElementById('newpw').value = '';
+ alert('Password changed.');
+}
+async function changeMyPw() {
+ const n = document.getElementById('mypw').value;
+ if (n.length < 8) { alert('Use at least 8 characters.'); return; }
+ const { error } = await sb.auth.updateUser({ password: n });
+ if (error) { alert('Could not change the password. Try signing in again first.'); return; }
+ await call('log_self_password');
+ document.getElementById('mypw').value = '';
+ alert('Your password has been changed.');
+}
+async function del() {
+ const id = document.getElementById('rid').value.trim();
+ if (!id || isNaN(Number(id)) || !confirm('Delete this entry for good?')) return;
+ await call('delete_row', { tbl: document.getElementById('tbl').value, rid: Number(id) });
+ alert('Deleted.');
+}
+async function pageInit(rank) {
+ if (rank >= 3) document.getElementById('owner').style.display = 'block';
+}
+(async () => {
+ const rank = await requireLogin(2);
+ if (!rank) return;
+ await buildNav(rank);
+ const brandImg = document.querySelector('#nav .brand img');
+ if (brandImg) {
+  brandImg.onerror = function() {
+   this.onerror = null;
+   this.src = 'assets/emblem-shield.png';
+  };
+ }
+ document.querySelectorAll('#nav .links a').forEach(a => {
+  if (a.getAttribute('href') === 'admin.html') a.classList.add('active');
+ });
+ await pageInit(rank);
+})();
+</script>
+</body>
+</html>

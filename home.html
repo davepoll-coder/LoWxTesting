@@ -12,7 +12,7 @@
 <body class="locked" data-page="home">
 <nav id="nav"></nav>
 <main>
- <!-- LoWx Tactical Hero Banner -->
+ <!-- LoWx Tactical Banner -->
  <div class="hero-banner">
   <img class="banner-img" src="assets/banner-home.png" alt="LoWx Command Center" onerror="this.style.display='none'">
   <div class="hero-banner-bar">
@@ -23,7 +23,6 @@
    <div class="status-pill" id="roster-stat">Loading alliance stats...</div>
   </div>
  </div>
-
  <!-- Top 3 Power Podium -->
  <div class="section-block">
   <h2>Top Power Leaders</h2>
@@ -59,7 +58,6 @@
   </div>
  </div>
 </main>
-
 <script>
 let all = [];
 let eventList = [];
@@ -119,24 +117,7 @@ function renderEvents() {
  }).join('');
 }
 
-(async () => {
- const rank = await requireLogin(1);
- if (!rank) return;
- await buildNav(rank);
-
- // Swap nav brand logo to LoWx emblem if logo.png is missing
- const brandImg = document.querySelector('#nav .brand img');
- if (brandImg) {
-  brandImg.onerror = function() {
-   this.onerror = null;
-   this.src = 'assets/emblem-shield.png';
-  };
- }
-
- document.querySelectorAll('#nav .links a').forEach(a => {
-  if (a.getAttribute('href') === 'home.html') a.classList.add('active');
- });
-
+async function pageInit(rank) {
  const [home, t, powerList] = await Promise.all([
   call('read_home'),
   call('read_train', { d: today() }),
@@ -186,6 +167,22 @@ function renderEvents() {
      ).join('')
    : '<span style="color:var(--text-muted)">Nobody is frozen out.</span>';
  }
+}
+(async () => {
+ const rank = await requireLogin(1);
+ if (!rank) return;
+ await buildNav(rank);
+ const brandImg = document.querySelector('#nav .brand img');
+ if (brandImg) {
+  brandImg.onerror = function() {
+   this.onerror = null;
+   this.src = 'assets/emblem-shield.png';
+  };
+ }
+ document.querySelectorAll('#nav .links a').forEach(a => {
+  if (a.getAttribute('href') === 'home.html') a.classList.add('active');
+ });
+ await pageInit(rank);
 })();
 </script>
 </body>

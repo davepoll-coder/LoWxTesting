@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>LoWx Action Log</title>
+ <link rel="stylesheet" href="style.css">
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="config.js"></script>
+ <script src="app.js"></script>
+</head>
+<body class="locked" data-page="log">
+<nav id="nav"></nav>
+<main>
+ <div class="page-header">
+  <div style="display:flex;align-items:center;gap:12px">
+   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:42px;height:42px;border-radius:8px" onerror="this.style.display='none'">
+   <div>
+    <h1>LoWx Action Log</h1>
+    <p class="subtitle">The latest 300 updates made by R4 and R5 leaders, newest first</p>
+   </div>
+  </div>
+  <div class="status-pill">Audit Log</div>
+ </div>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th>When</th><th>Who</th><th>Rank</th><th>Action</th><th>Details</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+ </div>
+</main>
+<script>
+async function pageInit(rank) {
+ const list = await call('read_log');
+ document.getElementById('rows').innerHTML = (list && list.length)
+  ? list.map(l =>
+     '<tr><td style="color:var(--text-muted)">' + esc(new Date(l.created_at).toLocaleString()) + '</td>' +
+      '<td><strong>' + esc(l.actor) + '</strong></td>' +
+      '<td><span class="unit-badge unit-Tank">' + esc(String(l.actor_tier).toUpperCase()) + '</span></td>' +
+      '<td>' + esc(l.action) + '</td>' +
+      '<td style="color:var(--text-secondary)">' + esc(l.details) + '</td></tr>'
+    ).join('')
+  : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nothing logged yet.</td></tr>';
+}
+(async () => {
+ const rank = await requireLogin(2);
+ if (!rank) return;
+ await buildNav(rank);
+ const brandImg = document.querySelector('#nav .brand img');
+ if (brandImg) {
+  brandImg.onerror = function() {
+   this.onerror = null;
+   this.src = 'assets/emblem-shield.png';
+  };
+ }
+ document.querySelectorAll('#nav .links a').forEach(a => {
+  if (a.getAttribute('href') === 'log.html') a.classList.add('active');
+ });
+ await pageInit(rank);
+})();
+</script>
+</body>
+</html>
