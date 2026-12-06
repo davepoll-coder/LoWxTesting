@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>LoWx Alliance — Login</title>
+ <link rel="stylesheet" href="style.css">
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="config.js"></script>
+ <script src="app.js"></script>
+</head>
+<body>
+<nav id="nav">
+ <div class="navleft">
+  <a class="brand" href="index.html">
+   <img src="logo.png" alt="LoWx" onerror="this.onerror=null;this.src='assets/emblem-shield.png';">
+   <span>LoWx</span>
+  </a>
+ </div>
+ <a class="adminlink" href="admin-login.html">Admin Login</a>
+</nav>
+<main style="max-width:440px;margin:70px auto;">
+ <div class="card" style="text-align:center;padding:28px 24px;border-top:3px solid var(--accent);">
+  <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:88px;height:88px;border-radius:12px;margin-bottom:12px;" onerror="this.style.display='none'">
+  <h2 style="justify-content:center;margin-bottom:6px;font-size:1.35rem;color:var(--text-primary);text-transform:none;letter-spacing:0;">LoWx Alliance</h2>
+  <p style="color:var(--text-secondary);margin-top:0;margin-bottom:18px;">Enter the alliance password to continue.</p>
+  <input id="pw" type="password" placeholder="Alliance Password" class="full-input" style="text-align:center;margin-bottom:10px;">
+  <button onclick="enter()" style="width:100%;">Enter Command Center</button>
+  <p id="msg" style="color:var(--danger);font-size:0.9rem;margin-top:12px;min-height:1.2em;"></p>
+ </div>
+</main>
+<script>
+async function enter() {
+ const msg = document.getElementById('msg');
+ if (configError) { msg.textContent = configError; return; }
+ const pw = document.getElementById('pw').value;
+ msg.textContent = 'Checking credentials...';
+ let result;
+ try { result = await sb.rpc('login', { pw }); }
+ catch (e) { msg.textContent = 'Could not reach the server. Check your connection and config.js.'; return; }
+ if (result.error) { msg.textContent = 'Server problem: ' + result.error.message; return; }
+ if (result.data >= 1) { sessionStorage.setItem('pw', pw); location.href = 'home.html'; }
+ else { msg.textContent = 'Wrong password.'; }
+}
+document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
+</script>
+</body>
+</html>
