@@ -6,6 +6,7 @@
  <title>LoWx Power Rankings</title>
  <link rel="stylesheet" href="style.css">
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
  <script src="config.js"></script>
  <script src="app.js"></script>
 </head>
@@ -95,7 +96,10 @@
     </div>
     <button class="secondary" onclick="closeGraph()">Close ✕</button>
    </div>
-   <canvas id="graph" height="145"></canvas>
+   <div style="position:relative;height:320px;width:100%">
+    <canvas id="graph"></canvas>
+   </div>
+   <p id="graphmsg" style="color:var(--danger);font-size:0.88rem;margin:8px 0 0;min-height:1.2em"></p>
   </div>
  </div>
 </main>
@@ -173,15 +177,39 @@ function closeGraph() {
 }
 
 async function showGrowth(name) {
- const h = await call('read_power_history', { who: name });
+ const msgEl = document.getElementById('graphmsg');
+ msgEl.textContent = '';
+ document.getElementById('graphbox').style.display = 'flex';
+ document.getElementById('graphtitle').textContent = name + ' — Power Progression';
+
+ if (typeof Chart === 'undefined') {
+  msgEl.textContent = 'Chart.js failed to load. Check your connection or ad/script blocker.';
+  return;
+ }
+
+ let h = [];
+ try {
+  h = (await call('read_power_history', { who: name })) || [];
+ } catch (err) {
+  msgEl.textContent = 'Could not load power history: ' + (err && err.message ? err.message : err);
+  return;
+ }
+
+ if (!h.length) {
+  if (chart) { chart.destroy(); chart = null; }
+  msgEl.textContent = 'No historical power entries found for ' + name + '.';
+  return;
+ }
+
  const labels = h.map(r => new Date(r.created_at).toLocaleDateString());
+ const toNum = v => (v == null || v === '' ? null : Number(v));
  const line = (label, key, colour) => ({
   label,
-  data: h.map(r => r[key]),
+  data: h.map(r => toNum(r[key])),
   borderColor: colour,
   backgroundColor: colour + '22',
   borderWidth: 2.5,
-  pointRadius: 3.5,
+  pointRadius: 4,
   tension: 0.25,
   spanGaps: true
  });
@@ -191,16 +219,15 @@ async function showGrowth(name) {
   line('T2', 't2_power', colours.t2),
   line('T3', 't3_power', colours.t3)
  ];
- if (h.some(r => r.t4_power != null)) sets.push(line('T4', 't4_power', colours.t4));
+ if (h.some(r => r.t4_power != null && r.t4_power !== '')) sets.push(line('T4', 't4_power', colours.t4));
 
- document.getElementById('graphbox').style.display = 'flex';
- document.getElementById('graphtitle').textContent = name + ' — Power Progression';
  if (chart) chart.destroy();
  chart = new Chart(document.getElementById('graph'), {
   type: 'line',
   data: { labels, datasets: sets },
   options: {
    responsive: true,
+   maintainAspectRatio: false,
    interaction: { mode: 'index', intersect: false },
    plugins: {
     legend: { labels: { color: '#f1f5f9', usePointStyle: true, padding: 16 } }
