@@ -1,2 +1,2 @@
-# LoWxTesting
-Testing Repo for LowX updates
+# Website
+Official Page for the LoWx Alliance

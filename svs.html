@@ -9,38 +9,29 @@
  <script src="config.js"></script>
  <script src="app.js"></script>
 </head>
-<body class="locked" data-page="svs">
+<body class="locked">
 <nav id="nav"></nav>
 <main>
- <div class="page-header">
-  <div style="display:flex;align-items:center;gap:12px">
-   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:42px;height:42px;border-radius:8px" onerror="this.style.display='none'">
-   <div>
-    <h1>LoWx SVS Scores</h1>
-    <p class="subtitle">Weekly State vs State daily score tracker</p>
-   </div>
-  </div>
-  <div class="status-pill">SVS Tracker</div>
- </div>
- <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-   <button class="secondary" onclick="shift(-7)">&laquo; Previous Week</button>
-   <input type="date" id="wk" onchange="load()" style="margin:0">
-   <button class="secondary" onclick="shift(7)">Next Week &raquo;</button>
-  </div>
-  <div class="status-pill" id="weeklabel">Loading week...</div>
- </div>
+ <h2>SVS daily scores</h2>
 
- <h2>Enter Daily Scores</h2>
  <div class="card">
-  <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Commander</label>
-  <select id="who" class="members" onchange="fillInputs()" style="min-width:220px"></select>
-  <div id="inputs" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0"></div>
-  <button onclick="save()">Save Scores</button>
-  <p style="margin:8px 0 0"><small style="color:var(--text-muted)">Fill in any days you have. Blank days are left untouched, and saving a day again replaces its score.</small></p>
+  <div class="form-row">
+   <button class="btn-secondary" onclick="shift(-7)">&laquo; Previous week</button>
+   <input type="date" id="wk" onchange="load()">
+   <button class="btn-secondary" onclick="shift(7)">Next week &raquo;</button>
+  </div>
+  <p id="weeklabel" class="card-meta"></p>
  </div>
 
- <h2>Weekly Scoreboard</h2>
+ <h3>Enter scores</h3>
+ <div class="card">
+  <select id="who" class="members" onchange="fillInputs()" style="width:100%"></select>
+  <div id="inputs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0"></div>
+  <button onclick="save()">Save scores</button>
+  <p><small>Fill in any days you have. Blank days are left as they are, and saving a day again replaces its score.</small></p>
+ </div>
+
+ <h3>This week</h3>
  <div class="table-wrap">
   <table>
    <thead><tr><th>Name</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th><th></th></tr></thead>
@@ -72,10 +63,10 @@ function draw() {
  data.forEach(r => { (byName[r.member_name] = byName[r.member_name] || Array(7).fill(null))[r.day_no - 1] = r.score; });
  const names = Object.keys(byName).sort((a, b) => a.localeCompare(b));
  document.getElementById('rows').innerHTML = names.map(n =>
-  '<tr><td><strong>' + esc(n) + '</strong></td>' + byName[n].map(s =>
-   s == null ? '<td style="color:var(--text-muted)">—</td>' : '<td style="font-variant-numeric:tabular-nums">' + esc(Number(s).toLocaleString()) + '</td>').join('') +
-  '<td><button class="danger rm" data-name="' + esc(n) + '">Remove</button></td></tr>').join('')
-  || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted)">No scores entered for this week yet.</td></tr>';
+  '<tr><td>' + esc(n) + '</td>' + byName[n].map(s =>
+   s == null ? '<td style="color:#6b7787">N/A</td>' : '<td>' + esc(Number(s).toLocaleString()) + '</td>').join('') +
+  '<td><button class="rm" data-name="' + esc(n) + '">Remove</button></td></tr>').join('')
+  || '<tr><td colspan="9">No scores entered for this week yet.</td></tr>';
  document.querySelectorAll('button.rm').forEach(b => b.onclick = () => removeRow(b.dataset.name));
 }
 
@@ -117,28 +108,15 @@ async function removeRow(name) {
  await load();
 }
 
-async function pageInit(rank) {
- document.getElementById('inputs').innerHTML = DAYS.map((d, i) =>
-  '<label style="font-size:0.78rem;color:var(--text-secondary);font-weight:700">' + d + '<br><input id="d' + (i + 1) + '" inputmode="decimal" style="width:110px;margin-top:4px"></label>').join('');
- await fillMemberSelects();
- document.getElementById('wk').value = today();
- await load();
-}
 (async () => {
  const rank = await requireLogin(2);
  if (!rank) return;
  await buildNav(rank);
- const brandImg = document.querySelector('#nav .brand img');
- if (brandImg) {
-  brandImg.onerror = function() {
-   this.onerror = null;
-   this.src = 'assets/emblem-shield.png';
-  };
- }
- document.querySelectorAll('#nav .links a').forEach(a => {
-  if (a.getAttribute('href') === 'svs.html') a.classList.add('active');
- });
- await pageInit(rank);
+ document.getElementById('inputs').innerHTML = DAYS.map((d, i) =>
+  '<label style="font-size:13px">' + d + '<br><input id="d' + (i + 1) + '" inputmode="decimal" style="width:100%"></label>').join('');
+ await fillMemberSelects();
+ document.getElementById('wk').value = today();
+ await load();
 })();
 </script>
 </body>

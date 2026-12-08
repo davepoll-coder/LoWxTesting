@@ -9,36 +9,34 @@
  <script src="config.js"></script>
  <script src="app.js"></script>
 </head>
-<body data-page="admin">
+<body>
 <nav id="nav">
  <div class="navleft">
   <a class="brand" href="index.html">
-   <img src="logo.png" alt="LoWx" onerror="this.onerror=null;this.src='assets/emblem-shield.png';">
-   <span>LoWx</span>
+   <img src="logo.png" alt="LoWx" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'">
+   <span class="brand-badge" style="display:none">LoWx</span>
   </a>
  </div>
- <a class="adminlink" href="admin-login.html">Admin Login</a>
+ <div class="navright">
+  <a class="adminlink" href="admin-login.html">Admin Login</a>
+ </div>
 </nav>
-<main style="max-width:440px;margin:60px auto">
- <div class="card" style="padding:26px 22px;border-top:3px solid var(--accent)">
-  <div style="text-align:center;margin-bottom:14px">
-   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:72px;height:72px;border-radius:12px" onerror="this.style.display='none'">
+<main>
+ <div class="card" style="max-width:460px;margin:32px auto">
+  <h2>Admin Login</h2>
+  <p>For R4 and R5 leaders. Sign in with your in-game name and your own password.</p>
+  <input id="user" placeholder="In-game name" autocomplete="username" style="width:100%"><br>
+  <input id="pass" type="password" placeholder="Password" autocomplete="current-password" style="width:100%"><br>
+  <div class="form-row" style="margin-top:6px">
+   <button onclick="go()">Sign in</button>
+   <button class="btn-secondary" onclick="adminSignOut()">Sign out</button>
   </div>
-  <h2 style="justify-content:center;margin-bottom:6px">Admin Login</h2>
-  <p style="color:var(--text-secondary);text-align:center;margin-top:0">For R4 and R5 leaders. Sign in with your in-game name and your own password.</p>
-  <input id="user" placeholder="In-game name" autocomplete="username" class="full-input"><br>
-  <input id="pass" type="password" placeholder="Password" autocomplete="current-password" class="full-input"><br>
-  <div style="display:flex;gap:8px;margin-top:8px">
-   <button onclick="go()" style="flex:1">Sign In</button>
-   <button class="secondary" onclick="adminSignOut()">Sign Out</button>
-  </div>
-  <p id="msg" style="color:var(--danger);font-size:0.9rem;margin-top:12px;min-height:1.2em"></p>
+  <p id="msg"></p>
  </div>
 </main>
 <script>
 async function go() {
  const msg = document.getElementById('msg');
- msg.textContent = 'Signing in...';
  const err = await adminSignIn(document.getElementById('user').value, document.getElementById('pass').value);
  if (err) { msg.textContent = err; return; }
  const rank = await getRank();

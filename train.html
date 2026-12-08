@@ -3,68 +3,42 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
- <title>LoWx Train Schedule</title>
+ <title>LoWx Train</title>
  <link rel="stylesheet" href="style.css">
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="config.js"></script>
  <script src="app.js"></script>
 </head>
-<body class="locked" data-page="train">
+<body class="locked">
 <nav id="nav"></nav>
 <main>
- <div class="page-header">
-  <div style="display:flex;align-items:center;gap:12px">
-   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:42px;height:42px;border-radius:8px" onerror="this.style.display='none'">
-   <div>
-    <h1>LoWx Train Schedule</h1>
-    <p class="subtitle">Daily train conductors, VIP slots, and alliance member roster</p>
+ <h2>Train lineup</h2>
+ <input type="date" id="day" onchange="loadDay()">
+ <div id="view" class="card"></div>
+
+ <div id="editor" style="display:none">
+  <h3>Set the lineup for this date</h3>
+  <div class="card">
+   <div class="form-row">
+    <div style="flex:1 1 200px">Train 1 conductor<br><select id="c1" class="members" style="width:100%"></select></div>
+    <div style="flex:1 1 200px">Train 2 conductor<br><select id="c2" class="members" style="width:100%"></select></div>
    </div>
-  </div>
-  <div class="status-pill">Train & Roster</div>
- </div>
- <div class="two-col-grid">
-  <div>
-   <h2>Train Lineup</h2>
-   <div class="card">
-    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Select Date</label>
-    <input type="date" id="day" onchange="loadDay()" class="full-input" style="margin-bottom:12px">
-    <div id="view"></div>
+   <div class="form-row">
+    <div style="flex:1 1 200px">VIP 1<br><select id="v1" class="members" style="width:100%"></select></div>
+    <div style="flex:1 1 200px">VIP 2<br><select id="v2" class="members" style="width:100%"></select></div>
    </div>
-
-   <div id="editor" style="display:none">
-    <h2>Set Lineup For Date</h2>
-    <div class="card">
-     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Train 1 Conductor</label>
-     <select id="c1" class="members full-input"></select>
-
-     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">Train 2 Conductor</label>
-     <select id="c2" class="members full-input"></select>
-
-     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">VIP 1</label>
-     <select id="v1" class="members full-input"></select>
-
-     <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">VIP 2</label>
-     <select id="v2" class="members full-input"></select>
-
-     <button onclick="saveDay()" style="width:100%;margin-top:10px">Save Lineup</button>
-    </div>
-   </div>
+   <button onclick="saveDay()" style="margin-top:8px">Save lineup</button>
   </div>
 
-  <div id="roster-panel" style="display:none">
-   <h2>Alliance Member List</h2>
-   <div class="card">
-    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Add New Member</label>
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-     <input id="newname" placeholder="New member name" style="flex:1;margin:0">
-     <button onclick="addMember()">Add</button>
-    </div>
-
-    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Remove Member</label>
-    <div style="display:flex;gap:8px">
-     <select id="rem" class="members" style="flex:1;margin:0"></select>
-     <button class="secondary" onclick="removeMember()">Remove</button>
-    </div>
+  <h3>Member list</h3>
+  <div class="card">
+   <div class="form-row">
+    <input id="newname" placeholder="New member name">
+    <button onclick="addMember()">Add</button>
+   </div>
+   <div class="form-row">
+    <select id="rem" class="members"></select>
+    <button class="btn-danger" onclick="removeMember()">Remove selected</button>
    </div>
   </div>
  </div>
@@ -75,15 +49,14 @@ async function loadDay() {
  if (!d) return;
  const t = await call('read_train', { d });
  document.getElementById('view').innerHTML = t
-  ? '<div class="train-grid">' +
-     '<div class="train-slot"><div class="train-role">Train 1 Conductor</div><div class="train-player">' + esc(t.conductor1) + '</div></div>' +
-     '<div class="train-slot"><div class="train-role">Train 2 Conductor</div><div class="train-player">' + esc(t.conductor2) + '</div></div>' +
-     '<div class="train-slot"><div class="train-role">VIP 1</div><div class="train-player">' + esc(t.vip1) + '</div></div>' +
-     '<div class="train-slot"><div class="train-role">VIP 2</div><div class="train-player">' + esc(t.vip2) + '</div></div>' +
+  ? '<div class="stat-grid">' +
+    '<div class="stat-tile"><span class="stat-label">Train 1 conductor:</span><span class="stat-value">' + esc(t.conductor1) + '</span></div>' +
+    '<div class="stat-tile"><span class="stat-label">Train 2 conductor:</span><span class="stat-value">' + esc(t.conductor2) + '</span></div>' +
+    '<div class="stat-tile"><span class="stat-label">VIP 1:</span><span class="stat-value">' + esc(t.vip1) + '</span></div>' +
+    '<div class="stat-tile"><span class="stat-label">VIP 2:</span><span class="stat-value">' + esc(t.vip2) + '</span></div>' +
     '</div>'
-  : '<span style="color:var(--text-muted)">No lineup set for this date.</span>';
+  : 'No lineup set for this date.';
 }
-
 async function saveDay() {
  const g = id => document.getElementById(id).value;
  if (!g('day') || !g('c1') || !g('c2') || !g('v1') || !g('v2')) { alert('Choose a date and all four names.'); return; }
@@ -91,7 +64,6 @@ async function saveDay() {
  alert('Lineup saved.');
  loadDay();
 }
-
 async function addMember() {
  const n = document.getElementById('newname').value.trim();
  if (!n) return;
@@ -99,38 +71,19 @@ async function addMember() {
  document.getElementById('newname').value = '';
  await fillMemberSelects();
 }
-
 async function removeMember() {
  const n = document.getElementById('rem').value;
  if (!n || !confirm('Remove ' + n + ' from the member list?')) return;
  await call('remove_member', { who: n });
  await fillMemberSelects();
 }
-
-async function pageInit(rank) {
- document.getElementById('day').value = today();
- if (rank >= 2) {
-  document.getElementById('editor').style.display = 'block';
-  document.getElementById('roster-panel').style.display = 'block';
-  await fillMemberSelects();
- }
- await loadDay();
-}
 (async () => {
  const rank = await requireLogin(1);
  if (!rank) return;
  await buildNav(rank);
- const brandImg = document.querySelector('#nav .brand img');
- if (brandImg) {
-  brandImg.onerror = function() {
-   this.onerror = null;
-   this.src = 'assets/emblem-shield.png';
-  };
- }
- document.querySelectorAll('#nav .links a').forEach(a => {
-  if (a.getAttribute('href') === 'train.html') a.classList.add('active');
- });
- await pageInit(rank);
+ document.getElementById('day').value = today();
+ if (rank >= 2) { document.getElementById('editor').style.display = 'block'; await fillMemberSelects(); }
+ await loadDay();
 })();
 </script>
 </body>

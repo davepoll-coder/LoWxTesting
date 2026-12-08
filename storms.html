@@ -9,56 +9,29 @@
  <script src="config.js"></script>
  <script src="app.js"></script>
 </head>
-<body class="locked" data-page="storms">
+<body class="locked">
 <nav id="nav"></nav>
 <main>
- <div class="page-header">
-  <div style="display:flex;align-items:center;gap:12px">
-   <img src="assets/emblem-shield.png" alt="LoWx Crest" style="width:42px;height:42px;border-radius:8px" onerror="this.style.display='none'">
-   <div>
-    <h1>LoWx Storm Attendance</h1>
-    <p class="subtitle">Desert & Canyon Storm absences, missed streaks, and freeze tracking</p>
-   </div>
+ <h2>Storm attendance</h2>
+ <div class="card">
+  <div class="form-row">
+   <select id="storm"><option>Desert Storm</option><option>Canyon Storm</option></select>
+   <input type="date" id="day">
   </div>
-  <div class="status-pill">Storm Ops</div>
- </div>
- <div class="two-col-grid">
-  <div>
-   <h2>Log Storm Absence</h2>
-   <div class="card">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-     <div>
-      <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Storm Event</label>
-      <select id="storm" class="full-input"><option>Desert Storm</option><option>Canyon Storm</option></select>
-     </div>
-     <div>
-      <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block">Event Date</label>
-      <input type="date" id="day" class="full-input">
-     </div>
-    </div>
-
-    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">Member</label>
-    <select id="who" class="members full-input"></select>
-
-    <label style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;font-weight:700;display:block;margin-top:6px">Reason (Optional)</label>
-    <input id="why" placeholder="Reason (optional)" class="full-input">
-
-    <button onclick="addAbsence()" style="width:100%;margin-top:8px">Log Absence</button>
-   </div>
-  </div>
-
-  <div>
-   <h2>Consecutive Missed Streaks</h2>
-   <div class="table-wrap">
-    <table>
-     <thead><tr><th>Storm</th><th>Member</th><th>Missed Streak</th><th>Last Missed</th></tr></thead>
-     <tbody id="streaks"></tbody>
-    </table>
-   </div>
-  </div>
+  <select id="who" class="members" style="width:100%"></select><br>
+  <input id="why" placeholder="Reason (optional)" style="width:100%"><br>
+  <button onclick="addAbsence()">Log absence</button>
  </div>
 
- <h2>All Logged Absences</h2>
+ <h3>Current streaks of consecutive missed weeks</h3>
+ <div class="table-wrap">
+  <table>
+   <thead><tr><th>Storm</th><th>Member</th><th>Weeks missed in a row</th><th>Last missed</th></tr></thead>
+   <tbody id="streaks"></tbody>
+  </table>
+ </div>
+
+ <h3>All logged absences</h3>
  <div class="table-wrap">
   <table>
    <thead><tr><th>Storm</th><th>Date</th><th>Member</th><th>Reason</th><th></th></tr></thead>
@@ -69,23 +42,15 @@
 <script>
 async function load() {
  const d = await call('read_absences');
- document.getElementById('streaks').innerHTML = (d.streaks && d.streaks.length)
-  ? d.streaks.map(s => {
-     const frozen = s.streak >= 2 ? ' <span style="color:#f87171;font-weight:700">(FROZEN NEXT WEEK)</span>' : '';
-     return '<tr><td>' + esc(s.storm) + '</td><td><strong>' + esc(s.member_name) + '</strong></td>' +
-      '<td>' + s.streak + frozen + '</td><td>' + esc(s.last_missed) + '</td></tr>';
-    }).join('')
-  : '<tr><td colspan="4" style="color:var(--text-muted);text-align:center">No current streaks.</td></tr>';
-
- document.getElementById('entries').innerHTML = (d.entries && d.entries.length)
-  ? d.entries.map(e =>
-     '<tr><td>' + esc(e.storm) + '</td><td>' + esc(e.event_date) + '</td><td><strong>' + esc(e.member_name) + '</strong></td>' +
-      '<td style="color:var(--text-secondary)">' + esc(e.reason) + '</td>' +
-      '<td><button class="danger" onclick="removeAbsence(' + Number(e.id) + ')">Remove</button></td></tr>'
-    ).join('')
-  : '<tr><td colspan="5" style="color:var(--text-muted);text-align:center">Nothing logged yet.</td></tr>';
+ document.getElementById('streaks').innerHTML = d.streaks.map(s =>
+  '<tr><td>' + esc(s.storm) + '</td><td>' + esc(s.member_name) + '</td><td>' + s.streak +
+  (s.streak >= 2 ? ' (frozen out next week)' : '') + '</td><td>' + esc(s.last_missed) + '</td></tr>'
+ ).join('') || '<tr><td colspan="4">No current streaks.</td></tr>';
+ document.getElementById('entries').innerHTML = d.entries.map(e =>
+  '<tr><td>' + esc(e.storm) + '</td><td>' + esc(e.event_date) + '</td><td>' + esc(e.member_name) + '</td><td>' +
+  esc(e.reason) + '</td><td><button class="rm" onclick="removeAbsence(' + Number(e.id) + ')">Remove</button></td></tr>'
+ ).join('') || '<tr><td colspan="5">Nothing logged yet.</td></tr>';
 }
-
 async function addAbsence() {
  const g = id => document.getElementById(id).value;
  if (!g('day') || !g('who')) { alert('Choose a date and a member.'); return; }
@@ -93,33 +58,18 @@ async function addAbsence() {
  document.getElementById('why').value = '';
  load();
 }
-
 async function removeAbsence(id) {
  if (!confirm('Remove this entry?')) return;
  await call('remove_absence', { rid: id });
  load();
 }
-
-async function pageInit(rank) {
- await fillMemberSelects();
- document.getElementById('day').value = today();
- await load();
-}
 (async () => {
  const rank = await requireLogin(2);
  if (!rank) return;
  await buildNav(rank);
- const brandImg = document.querySelector('#nav .brand img');
- if (brandImg) {
-  brandImg.onerror = function() {
-   this.onerror = null;
-   this.src = 'assets/emblem-shield.png';
-  };
- }
- document.querySelectorAll('#nav .links a').forEach(a => {
-  if (a.getAttribute('href') === 'storms.html') a.classList.add('active');
- });
- await pageInit(rank);
+ await fillMemberSelects();
+ document.getElementById('day').value = today();
+ await load();
 })();
 </script>
 </body>
